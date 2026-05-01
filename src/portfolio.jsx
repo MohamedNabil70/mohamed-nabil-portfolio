@@ -159,61 +159,218 @@ const PROJECTS = [
   },
 ];
 
+// ── Hamburger icon ────────────────────────────────────────────────
+function Hamburger({ open, onClick }) {
+  const bar = (rotation, translateY) => ({
+    display: "block",
+    width: "22px",
+    height: "2px",
+    background: "#e8e0d0",
+    borderRadius: "2px",
+    transition: "transform 0.35s ease, opacity 0.35s ease",
+    transform: rotation,
+    opacity: translateY === "hidden" ? 0 : 1,
+  });
+
+  return (
+    <button
+      onClick={onClick}
+      aria-label="Toggle menu"
+      style={{
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        padding: "6px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "5px",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <span style={bar(
+        open ? "rotate(45deg) translate(5px, 5px)" : "none",
+        undefined
+      )} />
+      <span style={bar("none", open ? "hidden" : undefined)} />
+      <span style={bar(
+        open ? "rotate(-45deg) translate(5px, -5px)" : "none",
+        undefined
+      )} />
+    </button>
+  );
+}
+
 // ── Nav ──────────────────────────────────────────────────────────
 function Nav() {
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 640);
+
   useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", fn);
-    return () => window.removeEventListener("scroll", fn);
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    const onResize = () => {
+      setIsMobile(window.innerWidth < 640);
+      if (window.innerWidth >= 640) setMenuOpen(false);
+    };
+    window.addEventListener("scroll", onScroll);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
+
+  // Lock body scroll when menu is open
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [menuOpen]);
 
   const links = ["About", "Experience", "Projects", "Skills", "Contact"];
 
+  const closeMenu = () => setMenuOpen(false);
+
   return (
-    <nav
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 100,
-        padding: "0 2rem",
-        height: "64px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        background: scrolled ? "rgba(10,10,12,0.88)" : "transparent",
-        backdropFilter: scrolled ? "blur(12px)" : "none",
-        borderBottom: scrolled ? "1px solid rgba(255,255,255,0.06)" : "none",
-        transition: "all 0.4s ease",
-      }}
-    >
-      <span style={{ fontFamily: "'Space Mono', monospace", color: "#e8e0d0", fontSize: "0.9rem", letterSpacing: "0.08em" }}>
-        MN<span style={{ color: "#c8a96e" }}>.</span>
-      </span>
-      <div style={{ display: "flex", gap: "2rem" }}>
-        {links.map((l) => (
-          <a
-            key={l}
-            href={`#${l.toLowerCase()}`}
-            style={{
-              fontFamily: "'Space Mono', monospace",
-              fontSize: "0.75rem",
-              color: "rgba(232,224,208,0.55)",
-              textDecoration: "none",
-              letterSpacing: "0.12em",
-              textTransform: "uppercase",
-              transition: "color 0.2s",
-            }}
-            onMouseEnter={(e) => (e.target.style.color = "#c8a96e")}
-            onMouseLeave={(e) => (e.target.style.color = "rgba(232,224,208,0.55)")}
-          >
-            {l}
-          </a>
-        ))}
-      </div>
-    </nav>
+    <>
+      <nav
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 100,
+          padding: "0 2rem",
+          height: "64px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          background: scrolled || menuOpen ? "rgba(10,10,12,0.95)" : "transparent",
+          backdropFilter: scrolled || menuOpen ? "blur(12px)" : "none",
+          borderBottom: scrolled || menuOpen ? "1px solid rgba(255,255,255,0.06)" : "none",
+          transition: "background 0.4s ease, backdrop-filter 0.4s ease, border-color 0.4s ease",
+        }}
+      >
+        {/* Logo */}
+        <span style={{ fontFamily: "'Space Mono', monospace", color: "#e8e0d0", fontSize: "0.9rem", letterSpacing: "0.08em" }}>
+          MN<span style={{ color: "#c8a96e" }}>.</span>
+        </span>
+
+        {/* Desktop links */}
+        {!isMobile && (
+          <div style={{ display: "flex", gap: "2rem" }}>
+            {links.map((l) => (
+              <a
+                key={l}
+                href={`#${l.toLowerCase()}`}
+                style={{
+                  fontFamily: "'Space Mono', monospace",
+                  fontSize: "0.75rem",
+                  color: "rgba(232,224,208,0.55)",
+                  textDecoration: "none",
+                  letterSpacing: "0.12em",
+                  textTransform: "uppercase",
+                  transition: "color 0.2s",
+                }}
+                onMouseEnter={(e) => (e.target.style.color = "#c8a96e")}
+                onMouseLeave={(e) => (e.target.style.color = "rgba(232,224,208,0.55)")}
+              >
+                {l}
+              </a>
+            ))}
+          </div>
+        )}
+
+        {/* Mobile hamburger */}
+        {isMobile && (
+          <Hamburger open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
+        )}
+      </nav>
+
+      {/* Mobile drawer */}
+      {isMobile && (
+        <div
+          style={{
+            position: "fixed",
+            top: "64px",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 99,
+            background: "rgba(10,10,12,0.97)",
+            backdropFilter: "blur(16px)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "0.5rem",
+            transform: menuOpen ? "translateX(0)" : "translateX(100%)",
+            transition: "transform 0.4s cubic-bezier(0.77,0,0.175,1)",
+            pointerEvents: menuOpen ? "all" : "none",
+          }}
+        >
+          {links.map((l, i) => (
+            <a
+              key={l}
+              href={`#${l.toLowerCase()}`}
+              onClick={closeMenu}
+              style={{
+                fontFamily: "'Playfair Display', serif",
+                fontSize: "2rem",
+                color: "rgba(232,224,208,0.7)",
+                textDecoration: "none",
+                letterSpacing: "0.04em",
+                padding: "0.6rem 1rem",
+                transition: "color 0.2s ease, transform 0.2s ease",
+                transform: menuOpen ? "translateY(0)" : "translateY(20px)",
+                transitionDelay: menuOpen ? `${i * 0.06}s` : "0s",
+                opacity: menuOpen ? 1 : 0,
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.color = "#c8a96e";
+                e.target.style.transform = "translateX(6px)";
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.color = "rgba(232,224,208,0.7)";
+                e.target.style.transform = "translateX(0)";
+              }}
+            >
+              {l}
+            </a>
+          ))}
+
+          {/* Social links at bottom of drawer */}
+          <div style={{ position: "absolute", bottom: "3rem", display: "flex", gap: "1.5rem" }}>
+            {[
+              { label: "Email", href: "mailto:m.nabil.damasy@gmail.com" },
+              { label: "LinkedIn", href: "https://www.linkedin.com/in/mohamed-nabil70/" },
+              { label: "GitHub", href: "https://github.com/MohamedNabil70" },
+            ].map((s) => (
+              <a
+                key={s.label}
+                href={s.href}
+                target="_blank"
+                rel="noreferrer"
+                onClick={closeMenu}
+                style={{
+                  fontFamily: "'Space Mono', monospace",
+                  fontSize: "0.65rem",
+                  letterSpacing: "0.14em",
+                  textTransform: "uppercase",
+                  color: "rgba(200,169,110,0.6)",
+                  textDecoration: "none",
+                  transition: "color 0.2s",
+                }}
+                onMouseEnter={(e) => (e.target.style.color = "#c8a96e")}
+                onMouseLeave={(e) => (e.target.style.color = "rgba(200,169,110,0.6)")}
+              >
+                {s.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
